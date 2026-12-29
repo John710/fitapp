@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Ship only the standalone runtime, required migrations and startup scripts in the container image.
+
 ## [0.1.0] - 2026-12-29
 
 - Add an interactive Telegram menu for daily summaries, quick entries, habits and supplements.
