@@ -57,7 +57,7 @@ export const healthInput = z
       new Set(activities.map(({ external_id }) => external_id)).size === activities.length,
   );
 
-type HealthSource = (typeof healthSources)[number];
+type HealthSource = (typeof healthSources)[number] | "xiaomi";
 type DailyInput = z.infer<typeof dailyHealthInput>;
 
 export async function saveDailyHealthMetric(
@@ -76,6 +76,51 @@ export async function saveDailyHealthMetric(
     spo2Avg: entry.spo2_avg?.toFixed(2),
     updatedAt: utcTimestamp(),
   };
+  if (source === "xiaomi") {
+    const fill = {
+      steps:
+        entry.steps === undefined
+          ? undefined
+          : sql`coalesce(${dailyMetrics.steps}, ${entry.steps})`,
+      stepsSource:
+        entry.steps === undefined
+          ? undefined
+          : sql`case when ${dailyMetrics.steps} is null then ${source} else ${dailyMetrics.stepsSource} end`,
+      restingHr:
+        entry.resting_hr === undefined
+          ? undefined
+          : sql`coalesce(${dailyMetrics.restingHr}, ${entry.resting_hr})`,
+      restingHrSource:
+        entry.resting_hr === undefined
+          ? undefined
+          : sql`case when ${dailyMetrics.restingHr} is null then ${source} else ${dailyMetrics.restingHrSource} end`,
+      activeKcal:
+        values.activeKcal === undefined
+          ? undefined
+          : sql`coalesce(${dailyMetrics.activeKcal}, ${values.activeKcal})`,
+      totalKcal:
+        values.totalKcal === undefined
+          ? undefined
+          : sql`coalesce(${dailyMetrics.totalKcal}, ${values.totalKcal})`,
+      stressAvg:
+        values.stressAvg === undefined
+          ? undefined
+          : sql`coalesce(${dailyMetrics.stressAvg}, ${values.stressAvg})`,
+      spo2Avg:
+        values.spo2Avg === undefined
+          ? undefined
+          : sql`coalesce(${dailyMetrics.spo2Avg}, ${values.spo2Avg})`,
+    };
+    // MySQL evaluates updates in their assignment order, so preserve provenance first.
+    const { stepsSource, restingHrSource, ...metrics } = fill;
+    await upsert(
+      dailyMetrics,
+      { userId, day: entry.date, ...values },
+      [dailyMetrics.userId, dailyMetrics.day],
+      { stepsSource, restingHrSource, ...metrics },
+    );
+    return;
+  }
   const writes = {
     ...values,
     steps:

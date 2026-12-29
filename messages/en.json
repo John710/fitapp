@@ -396,6 +396,28 @@
       "daily_metrics": "Health metrics"
     }
   },
+  "miFitness": {
+    "title": "Mi Fitness import",
+    "hint": "Unzip your Xiaomi export and select the CSV files for daily totals, measurements and workouts. Existing readings are preserved.",
+    "files": "CSV files from one or more exports",
+    "preview": "Preview",
+    "clear": "Clear",
+    "fileCount": "Files selected: {count, number}",
+    "summary": "Readings: {readings, number} · activities: {activities, number} · conflicts: {conflicts, number}",
+    "save": "Import",
+    "working": "Processing data…",
+    "failed": "Some data could not be processed. Check your CSV files and retry. Existing readings are preserved.",
+    "saved": "Import complete.",
+    "metrics": {
+      "steps": "Steps",
+      "active_kcal": "Active calories",
+      "resting_hr": "Resting heart rate",
+      "stress_avg": "Stress",
+      "spo2_avg": "SpO₂",
+      "sleep_min": "Sleep, min",
+      "weight_kg": "Weight, kg"
+    }
+  },
   "healthImport": {
     "settings": "Integrations",
     "title": "Health data",

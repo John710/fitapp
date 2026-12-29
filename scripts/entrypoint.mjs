@@ -62,4 +62,12 @@ ensurePersistedSecret("ENCRYPTION_KEY", ".encryption-key", dataDir, () =>
   randomBytes(32).toString("hex"),
 );
 
+if (
+  process.env.TELEGRAM_BOT_TOKEN?.trim() &&
+  /^[A-Za-z0-9_]{5,32}$/.test(process.env.TELEGRAM_BOT_USERNAME?.trim() ?? "") &&
+  !process.env.TELEGRAM_WEBHOOK_SECRET?.trim()
+) {
+  process.env.NEXT_MANUAL_SIG_HANDLE = "1";
+}
+
 startApplication(path.join(import.meta.dirname, "migrate.mjs"));

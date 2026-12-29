@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import { and, eq, gt, like, lt } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db/index";
@@ -116,15 +117,21 @@ async function connectChat(code: string, chatId: string, username: string | null
 }
 
 type TelegramMethod = "getUpdates" | "sendMessage" | "editMessageText" | "answerCallbackQuery";
-async function telegramApi(method: TelegramMethod, args: Record<string, unknown>, timeout = 8000) {
+async function telegramApi(
+  method: TelegramMethod,
+  args: Record<string, unknown>,
+  timeout = 8000,
+  shutdown?: AbortSignal,
+) {
   const token = env.TELEGRAM_BOT_TOKEN;
   if (!telegramConfigured || !token || !/^\d+:[A-Za-z0-9_-]+$/.test(token)) return null;
   try {
+    const deadline = AbortSignal.timeout(timeout);
     const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(args),
-      signal: AbortSignal.timeout(timeout),
+      signal: shutdown ? AbortSignal.any([deadline, shutdown]) : deadline,
       redirect: "error",
       cache: "no-store",
     });
@@ -546,7 +553,7 @@ export function acceptsTelegramWebhook(secret: string | null) {
 let lastPrune = 0;
 let pollingStarted = false;
 
-async function pollTelegram() {
+async function pollTelegram(shutdown: AbortSignal) {
   const release = await acquireDbLock("fitapp:telegram:poll", 0);
   try {
     const stateKey = `telegram:offset:${env.TELEGRAM_BOT_USERNAME}`;
@@ -559,9 +566,11 @@ async function pollTelegram() {
       "getUpdates",
       { offset, timeout: 35, limit: 50, allowed_updates: ["message", "callback_query"] },
       40_000,
+      shutdown,
     );
     if (!Array.isArray(results)) return false;
     for (const update of results) {
+      if (shutdown.aborted) break;
       const id = z.object({ update_id: z.int().nonnegative() }).safeParse(update);
       if (!id.success) continue;
       await handleTelegramUpdate(update);
@@ -589,15 +598,28 @@ async function pollTelegram() {
 export function startTelegramPolling() {
   if (!telegramConfigured || env.TELEGRAM_WEBHOOK_SECRET || pollingStarted) return;
   pollingStarted = true;
-  async function next() {
-    let delay = 5000;
-    const start = Date.now();
-    try {
-      if (await pollTelegram()) delay = Math.max(0, 250 - (Date.now() - start));
-    } catch (error) {
-      if (!(error instanceof DbLockBusyError)) console.error("Telegram polling failed");
+  const shutdown = new AbortController();
+  async function run() {
+    while (!shutdown.signal.aborted) {
+      let delay = 5000;
+      const start = Date.now();
+      try {
+        if (await pollTelegram(shutdown.signal)) delay = Math.max(0, 250 - (Date.now() - start));
+      } catch (error) {
+        if (!(error instanceof DbLockBusyError)) console.error("Telegram polling failed");
+      }
+      await sleep(delay, undefined, { signal: shutdown.signal, ref: false }).catch(() => undefined);
     }
-    setTimeout(() => void next(), delay).unref();
   }
-  void next();
+  const polling = run();
+  if (process.env.NEXT_MANUAL_SIG_HANDLE === "1") {
+    const stop = async (exitCode: number) => {
+      if (shutdown.signal.aborted) return;
+      shutdown.abort();
+      await Promise.race([polling, sleep(8000)]);
+      process.exit(exitCode);
+    };
+    process.once("SIGTERM", () => void stop(143));
+    process.once("SIGINT", () => void stop(130));
+  }
 }

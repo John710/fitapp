@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { deleteReturning, insertReturning, updateReturning } from "@/db/helpers";
 import { db, schema } from "@/db/index";
@@ -123,7 +123,12 @@ export async function removeActivity(userId: number, id: number) {
   );
 }
 
-export async function importActivity(userId: number, source: string, input: ImportedInput) {
+export async function importActivity(
+  userId: number,
+  source: string,
+  input: ImportedInput,
+  preserveExisting = false,
+) {
   const set = fieldsToRow(input);
   await upsert(
     activityEntries,
@@ -137,7 +142,7 @@ export async function importActivity(userId: number, source: string, input: Impo
       durationMin: input.duration_min,
     },
     [activityEntries.userId, activityEntries.source, activityEntries.externalId],
-    set,
+    preserveExisting ? { durationMin: sql`${activityEntries.durationMin}` } : set,
   );
 }
 

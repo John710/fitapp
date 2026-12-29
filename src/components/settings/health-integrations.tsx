@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { ProfileSection } from "@/components/profile/profile-ui";
 import { HomeAssistantSettings } from "@/components/settings/home-assistant-settings";
+import { MiFitnessImport } from "@/components/settings/mi-fitness-import";
 import { DayField, useDayResource, WaitForData } from "@/components/wellbeing/day-data";
 import { useT } from "@/i18n/client";
 
@@ -40,6 +41,7 @@ export function HealthIntegrations() {
           }
         }}
       />
+      <MiFitnessImport onImported={resource.reload} />
       <div id="health-readings" ref={readings} tabIndex={-1} className="scroll-my-24">
         <ProfileSection title={t("healthImport.title")} hint={t("healthImport.hint")}>
           <div className="flex flex-wrap gap-2">
