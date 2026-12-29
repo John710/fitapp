@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+- Update npm and Shoutrrr dependencies, replace the legacy esbuild loader, and apply Alpine security updates at build time.
+- Import Mi Fitness CSV exports with a preview of conflicting readings and preserve existing entries.
+- Resume Telegram polling promptly after a graceful restart.
 - Ship only the standalone runtime, required migrations and startup scripts in the container image.
 
 ## [0.1.0] - 2026-12-29
