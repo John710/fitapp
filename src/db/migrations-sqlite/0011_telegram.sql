@@ -1,0 +1,19 @@
+CREATE TABLE telegram_links (
+  user_id INTEGER PRIMARY KEY,
+  chat_id TEXT NOT NULL,
+  username TEXT,
+  notifications_enabled INTEGER NOT NULL DEFAULT 1,
+  linked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT telegram_links_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX telegram_links_chat_unique ON telegram_links (chat_id);
+--> statement-breakpoint
+CREATE TABLE telegram_codes (
+  user_id INTEGER PRIMARY KEY,
+  fingerprint TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  CONSTRAINT telegram_codes_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX telegram_codes_hash_unique ON telegram_codes (fingerprint);

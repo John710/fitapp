@@ -1,0 +1,17 @@
+export const csvDatasets = [
+  "achievements",
+  "activity",
+  "food_entries",
+  "products",
+  "recipes",
+  "weight",
+  "measurements",
+  "sleep",
+  "checkins",
+  "water",
+  "habits",
+  "habit_logs",
+  "workout_sessions",
+  "session_sets",
+  "daily_metrics",
+] as const;

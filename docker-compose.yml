@@ -1,0 +1,92 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: fitapp-db
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # Resources: standalone sample database; modest ceiling for a single-user install.
+    mem_limit: 512m
+    mem_reservation: 256m
+    cpus: "0.50"
+    networks:
+      default:
+        ipv4_address: 172.29.0.2
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fitapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (e.g. openssl rand -hex 16)}
+      POSTGRES_DB: ${POSTGRES_DB:-fitapp}
+    volumes:
+      - fitapp_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fitapp} -d ${POSTGRES_DB:-fitapp}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  fitapp:
+    container_name: fitapp
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/john710/fitapp:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    stop_grace_period: 30s
+    restart: unless-stopped
+    ports:
+      - "${PORT:-6254}:${PORT:-6254}"
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-fitapp}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (e.g. openssl rand -hex 16)}@db:5432/${POSTGRES_DB:-fitapp}
+      # Optional: unset, the entrypoint generates one into the data volume.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:6254}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_CLIENT_SECRET_FILE: ${OIDC_CLIENT_SECRET_FILE:-}
+      OIDC_PROVIDER_NAME: ${OIDC_PROVIDER_NAME:-}
+      AUTH_SMTP_FROM: ${AUTH_SMTP_FROM:-}
+      AUTH_SMTP_URL: ${AUTH_SMTP_URL:-}
+      AUTH_SMTP_URL_FILE: ${AUTH_SMTP_URL_FILE:-}
+      PORT: ${PORT:-6254}
+      TZ: ${TZ:-UTC}
+      DEFAULT_LANG: ${DEFAULT_LANG:-en}
+      DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-UTC}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in .env (openssl rand -hex 32, exactly 64 hex characters)}
+      ALLOW_PRIVATE_NETWORKS: ${ALLOW_PRIVATE_NETWORKS:-false}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      OFF_BASE_URL: ${OFF_BASE_URL:-https://world.openfoodfacts.org}
+      OFF_SEARCH_URL: ${OFF_SEARCH_URL:-https://search.openfoodfacts.org}
+      OFF_USER_AGENT: ${OFF_USER_AGENT:-}
+      OFF_TIMEOUT_MS: ${OFF_TIMEOUT_MS:-8000}
+      PUSH_SEND_TIMEOUT: ${PUSH_SEND_TIMEOUT:-10000}
+    volumes:
+      - fitapp_data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:${PORT:-6254}/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    # Resources: same ceilings as on the home server (memory peak ~103 MiB there).
+    mem_limit: 512m
+    mem_reservation: 256m
+    cpus: "0.50"
+    networks:
+      default:
+        ipv4_address: 172.29.0.3
+
+volumes:
+  fitapp_db_data:
+  fitapp_data:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24

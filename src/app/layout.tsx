@@ -1,0 +1,69 @@
+import type { Metadata, Viewport } from "next";
+import { Inter, Literata } from "next/font/google";
+import { headers } from "next/headers";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
+import type { ReactNode } from "react";
+import { AppProviders } from "@/components/providers/app-providers";
+import { localeBootstrapScript } from "@/i18n/locale-bootstrap";
+import { localeCookieName, locales } from "@/i18n/routing";
+import { preferredLocale } from "@/i18n/settings";
+import "./globals.css";
+
+const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter", display: "swap" });
+const literata = Literata({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-literata",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: { default: "FitApp", template: "%s · FitApp" },
+  description: "Self-hosted personal health and fitness diary",
+  applicationName: "FitApp",
+  appleWebApp: { capable: true, title: "FitApp", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbf9f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#1f1c19" },
+  ],
+};
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const locale = await getLocale();
+  const migrateLegacy = !(await preferredLocale(await headers()));
+  return (
+    <html
+      lang={locale}
+      suppressHydrationWarning
+      className={`${inter.variable} ${literata.variable}`}
+    >
+      <head>
+        {
+          <script
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: fixed preference migration code with JSON-escaped build-time configuration
+            dangerouslySetInnerHTML={{
+              __html: localeBootstrapScript({
+                cookieName: localeCookieName,
+                locales,
+                serverLocale: locale,
+                legacyKey: "lang",
+                allowLegacy: migrateLegacy,
+              }),
+            }}
+          />
+        }
+      </head>
+      <body className="antialiased">
+        <NextIntlClientProvider>
+          <AppProviders>{children}</AppProviders>
+        </NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,56 @@
+# Secrets
+.env
+.env.local
+**/.env
+**/.env.*
+!.env.example
+
+# Dependencies
+**/node_modules
+
+# Build
+dist
+**/dist
+.next
+out
+*.tsbuildinfo
+backend/public
+
+# Runtime data (sqlite file and generated secrets)
+/data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log
+
+# Planning / local-only docs
+AUDIT_FIX_PLAN.md
+TODO.md
+test_audit.mjs
+
+# A copy of a deployment file kept while a release is swapped out
+*.bak-*
+
+# Local development instructions and internal technical documentation
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+TODO.md
+/.claude/
+/.codex/
+/.cursor/
+/.github/copilot-instructions.md
+/docs/adr/
+/docs/internal/
+/docs/technical/
+/docs/architecture.md
+/docs/product-brief.md
+/docs/exercise-data.md
+/docs/health-bridges.md
+/docs/home-assistant.md
+/docs/optional-services.md

@@ -1,0 +1,10 @@
+CREATE TABLE ai_settings (
+  user_id INTEGER PRIMARY KEY,
+  provider VARCHAR(20) NOT NULL,
+  base_url VARCHAR(255) NOT NULL,
+  model VARCHAR(120) NOT NULL,
+  api_key_encrypted TEXT,
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT ai_settings_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
