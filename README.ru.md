@@ -1,8 +1,13 @@
-# FitApp
+<p align="center">
+  <img src="src/app/icon.svg" alt="FitApp" width="96">
+</p>
+
+<h1 align="center">FitApp</h1>
 
 <p align="center">Личный self-hosted дневник здоровья и фитнеса.</p>
 
 <p align="center">
+  <a href="https://github.com/John710/fitapp/pkgs/container/fitapp"><img alt="Размер Docker-образа" src="https://ghcr-badge.egpl.dev/john710/fitapp/size?color=%2344cc11&amp;tag=latest&amp;label=размер+образа"></a>
   <a href="https://github.com/John710/fitapp/releases"><img alt="GitHub release" src="https://img.shields.io/github/v/release/John710/fitapp?color=%2344cc11"></a>
   <a href="https://github.com/John710/fitapp/actions"><img alt="GitHub Actions" src="https://img.shields.io/github/actions/workflow/status/John710/fitapp/docker.yml?label=build"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
